@@ -3,12 +3,15 @@
   "private": true,
   "type": "module",
   "description": "Consumes service_now_status_updates, flattens each event and upserts it into the Order-updates DB before committing the offset.",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "start": "tsx --env-file-if-exists=.env src/index.ts",
     "demo": "tsx src/demo.ts",
     "test": "tsx --test test/*.test.ts",
-    "build": "tsc -p tsconfig.json"
+    "build": "tsc -p tsconfig.json",
+    "produce:samples": "tsx --env-file-if-exists=.env src/produceSamples.ts"
   },
   "dependencies": {
     "kafkajs": "2.2.4"
