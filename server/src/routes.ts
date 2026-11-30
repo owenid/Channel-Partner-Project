@@ -7,7 +7,7 @@ import * as gig from './adapters/gig.js';
 import { can } from './auth.js';
 import * as sn from './adapters/servicenow.js';
 import * as orders from './adapters/orders.js';
-import * as updatesKsql from './adapters/orderUpdatesKsql.js';
+import * as updatesDb from './adapters/orderUpdatesDb.js';
 import * as cases from './adapters/servicenowCases.js';
 import * as svc from './adapters/serviceActions.js';
 import { EFFECTIVE_MODES, SUSPEND_REASONS, UNSUSPEND_REASONS } from './types.js';
@@ -231,7 +231,7 @@ const updateFilter = (q: Request['query'], size?: number): OrderUpdateFilter => 
   sort: oneOf(q.sort, ['orderReference', 'update', 'stage', 'status', 'comment', 'raisedAt'] as const), dir: dir(q.dir),
   ...paging(q, size),
 });
-api.get('/order-updates/options', h(async () => ({ states: updatesKsql.UPDATE_STATES, stages: updatesKsql.UPDATE_STAGES })));
+api.get('/order-updates/options', h(async () => ({ states: updatesDb.UPDATE_STATES, stages: updatesDb.UPDATE_STAGES })));
 api.get('/order-updates', h(async (req) => orders.listOrderUpdates(req.user, updateFilter(req.query, 5))));
 
 // ---------- Connections: live services ----------
@@ -366,7 +366,7 @@ export const upstreamModes = () => ({
   salesforce: config.salesforce.useMock ? 'mock' : 'live',
   servicenow: config.servicenow.useMock ? 'mock' : 'live',
   gig: config.gig.useMock ? 'mock' : 'live',
-  ksqldb: config.ksql.endpoint ? 'live' : 'mock',
+  orderUpdatesDb: config.orderUpdatesDb.url ? 'postgres' : config.orderUpdatesDb.path ? 'sqlite' : 'mock',
   auth0: config.auth0.enabled ? 'enabled' : 'dev-user',
   auth0ManagementApi: config.auth0.profileFromMgmtApi ? 'live' : 'mock',
 });

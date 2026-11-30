@@ -12,7 +12,7 @@ Portal back end (server/)  /api/v1/...  verifies the token, resolves the partner
    ├── CMS (Drupal JSON:API) newsletters, offers, resources
    ├── GIG / SWIFT           addresses, quotes, quote history, appointments, orders, order comments
    ├── ServiceNow            GN Orders scripted API (order list/detail), live services, support cases
-   ├── Confluent ksqlDB      order status updates stream (status bar + update history)
+   ├── Order-updates DB      flat rows written by the Order-updates service (status bar + history)
    └── Salesforce            account manager / channel support contacts
 ```
 
@@ -64,7 +64,7 @@ free Render services sleep when idle, so the first request after a while can tak
 | Engineer Appointments and Reservation | `GET /partner/fttp/appointments`, `POST /partner/fttp/appointments` | GIG `/api/v1/partner/fttp/appointments` |
 | Order Placement | `POST /partner/fttp/orders` (reserves the slot, then orders), amend date / contact, cancel | GIG `/api/v1/partner/fttp/orders`, `…/end_customer_contact`, `…/cancel` |
 | Orders Placed View | `GET /orders`, `GET /orders/{ref}`, `POST /orders/{id}/comments` | ServiceNow `/api/sn_ind_tmt_orm/orders` (`summary=true/false`), GIG `/api/v1/partner/fttp/orders/comment` |
-| Order Status Updates | `GET /order-updates` (+ `/options`), status bar on order detail | ksqlDB `POST /query` on `SERVICENOW_ORDER_UPDATES_STREAM` |
+| Order Status Updates (delivered v2) | `GET /order-updates` (+ `/options`), status bar on order detail | Order-updates DB, filled by the Order-updates service from `service_now_status_updates` |
 
 Roles: partner users need `read:own-quotes` and see only their own quotes; partner admins have
 `read:all-quotes` and see every quote in their organisation (Auth0 RBAC permissions in the token).
@@ -84,14 +84,14 @@ switches from mock to live when its URL/credentials are set. `.env` files are gi
 | CMS | `CMS_BASE_URL`, `CMS_API_TOKEN`, `CMS_NEWSLETTERS_PATH`, `CMS_OFFERS_PATH` |
 | GIG / SWIFT | `GIG_BASE_URL`, `GIG_API_KEY`, `GIG_USER_HISTORY_PATH`, `GIG_RESELLER_HISTORY_PATH` |
 | ServiceNow | `SN_INSTANCE_URL`, `SN_CLIENT_ID`, `SN_CLIENT_SECRET`, `SN_API_PATH` |
-| ksqlDB | `KSQL_ENDPOINT`, `KSQL_API_KEY`, `KSQL_API_SECRET`, `KSQL_STREAM` |
+| Order-updates DB | `ORDER_UPDATES_DB_URL` (PostgreSQL) or `ORDER_UPDATES_DB_PATH` (local SQLite) |
 | Salesforce | `SF_INSTANCE_URL`, `SF_CLIENT_ID`, `SF_CLIENT_SECRET` |
 
 ## Open questions from the designs
 
-1. ~~**ksqlDB `partner_id`**~~ – resolved: it is the partner's **Salesforce account id**
-   (`salesforce_account_id` in the Auth0 organization metadata), as the example data shows. The
-   Order Status Updates text naming `servicenow_account_id` should be corrected.
+1. ~~**ksqlDB `partner_id`**~~ – resolved: `partner_id` is the partner's **Salesforce account id**.
+   The delivered design (v2) no longer queries ksqlDB: the Order-updates service writes flat rows
+   to the Order-updates DB and the portal reads those.
 2. **GIG history paths** – Retrieve Quotes uses `/api/v1/partner/quotes/{id}` for user history,
    reseller history and quote detail, and the overview mentions `/quotes/history`. Paths are
    configurable until GIG confirms.
@@ -116,7 +116,7 @@ switches from mock to live when its URL/credentials are set. `.env` files are gi
 - GIG business errors (`{ code, reason }`, e.g. "Product not available") are passed to the UI.
 - Every upstream call is scoped to the partner resolved from Auth0; ids sent by the browser are
   never trusted. Order and quote lookups double as ownership checks.
-- ksqlDB queries escape string literals; CSV exports guard against spreadsheet formula injection.
+- Order-updates DB queries are parameterised; CSV exports guard against spreadsheet formula injection.
 
 ## Screens
 

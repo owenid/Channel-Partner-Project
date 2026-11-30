@@ -72,12 +72,14 @@ export const config = {
     get useMock() { return !this.instanceUrl || !this.clientId; },
   },
 
-  /** Confluent Cloud ksqlDB holding the ServiceNow order status updates stream */
-  ksql: {
-    endpoint: str('KSQL_ENDPOINT'), // e.g. https://pksqlc-xxxxx.eu-west-2.aws.confluent.cloud:443
-    apiKey: str('KSQL_API_KEY'),
-    apiSecret: str('KSQL_API_SECRET'),
-    stream: str('KSQL_STREAM', 'SERVICENOW_ORDER_UPDATES_STREAM'),
+  /**
+   * Order-updates DB (delivered design): flat rows written by the Order-updates service.
+   * PostgreSQL in production (ORDER_UPDATES_DB_URL); the consumer's SQLite file locally (ORDER_UPDATES_DB_PATH).
+   */
+  orderUpdatesDb: {
+    url: str('ORDER_UPDATES_DB_URL'),
+    path: str('ORDER_UPDATES_DB_PATH'),
+    ssl: str('ORDER_UPDATES_DB_SSL', 'true') !== 'false',
   },
 
   salesforce: {

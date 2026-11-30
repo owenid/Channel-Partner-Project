@@ -7,7 +7,7 @@ import {
 import type { Order, OrderDetail, OrderFilter, OrderUpdateFilter, OrderUpdateRow, Page } from '../types.js';
 import type { PortalUser } from '../auth.js';
 import { snInstance, NotFound, orNotFound } from './servicenow.js';
-import * as updatesKsql from './orderUpdatesKsql.js';
+import * as updatesDb from './orderUpdatesDb.js';
 import * as gig from './gig.js';
 
 /**
@@ -15,7 +15,8 @@ import * as gig from './gig.js';
  *  - list:    ServiceNow GN Orders scripted endpoint
  *             GET /api/sn_ind_tmt_orm/orders?sysparm_query=partner={servicenow_account_id}^ORDERBYDESCorder_date&page=&per_page=&summary=true
  *  - detail:  GET /api/sn_ind_tmt_orm/orders?sysparm_query=partner={sn}^order_id={giganet_order_reference}&summary=false
- *             + order status updates from Confluent ksqlDB (status bar + update history)
+ *             + flat rows from the Order-updates DB (status bar + update history), written by
+ *               the Order-updates service from the service_now_status_updates topic
  *  - comment: SWIFT/GIG POST /api/v1/partner/fttp/orders/comment
  *  - amend install date / contact, cancel: GIG (Order Placement design)
  *
@@ -100,8 +101,8 @@ export async function getOrder(u: PortalUser, id: string): Promise<OrderDetail> 
   const row = res.result[0];
   if (!row) throw new NotFound(); // partner filter in the query = ownership check
   const base = toOrder(row);
-  const history = updatesKsql.enabled
-    ? await updatesKsql.updatesForOrder(u, base.orderReference)
+  const history = updatesDb.enabled
+    ? await updatesDb.updatesForOrder(u, base.orderReference)
     : { updates: [], latest: null };
   const stage = history.latest?.stage ?? s(row.stage), state = history.latest?.state ?? s(row.state);
   const detail = toDetail(row, base);
@@ -115,8 +116,8 @@ export async function getOrder(u: PortalUser, id: string): Promise<OrderDetail> 
 }
 
 export async function listOrderUpdates(u: PortalUser, f: OrderUpdateFilter): Promise<Page<OrderUpdateRow>> {
-  if (!updatesKsql.enabled) return mockOrderUpdates(f);
-  return updatesKsql.updatesForPartner(u, f);
+  if (!updatesDb.enabled) return mockOrderUpdates(f);
+  return updatesDb.updatesForPartner(u, f);
 }
 
 /** "Add comment to order update" -> SWIFT/GIG POST /api/v1/partner/fttp/orders/comment */
