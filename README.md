@@ -31,6 +31,14 @@ user (a partner admin), so every journey works end to end without credentials.
 `GET /health` shows which systems are `mock` vs `live`. To see the partner-user view, start the
 server with `DEV_USER_PERMISSIONS=read:own-quotes`.
 
+## Order-updates service (Kafka consumer)
+
+[services/order-updates-consumer](services/order-updates-consumer/README.md) is the step-by-step
+guide and a runnable demo of the delivered design's Order-updates service. It connects to
+Confluent Cloud, flattens each `service_now_status_updates` event, upserts it into the
+Order-updates DB, and then commits the offset. Run `npm run demo:consumer` to watch it work
+without a Kafka cluster.
+
 ## Public demo (Render + Auth0)
 
 `render.yaml` deploys the portal as one web service: the back end serves the built front end.

@@ -3,7 +3,8 @@
   "private": true,
   "workspaces": [
     "server",
-    "web"
+    "web",
+    "services/order-updates-consumer"
   ],
   "engines": {
     "node": ">=20"
@@ -13,7 +14,8 @@
     "dev:server": "npm run dev --workspace server",
     "dev:web": "npm run dev --workspace web",
     "build": "npm run build --workspace server && npm run build --workspace web",
-    "start": "npm run start --workspace server"
+    "start": "npm run start --workspace server",
+    "demo:consumer": "npm run demo --workspace services/order-updates-consumer"
   },
   "overrides": {
     "esbuild": "0.24.2"
